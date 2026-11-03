@@ -1,0 +1,30 @@
+{
+  "name": "pulse",
+  "version": "1.0.0",
+  "description": "SVX API to receive DL data changes",
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "tsx --watch src/index.ts",
+    "build": "esbuild src/index.ts --bundle --minify --sourcemap --platform=node --target=es2020 --outfile=dist/index.js"
+  },
+  "author": {
+    "name": "Pedro Guerrato",
+    "email": "pedro.guerrato@inatel.br"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.18",
+    "esbuild": "^0.25.4",
+    "tsx": "^4.19.4"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.810.0",
+    "@aws-sdk/lib-dynamodb": "^3.810.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0",
+    "morgan": "^1.10.0"
+  }
+}
