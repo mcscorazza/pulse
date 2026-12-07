@@ -25,6 +25,13 @@ export class IndexController {
 
       await saveBatch({ ...req.body });
 
+      // TEMPORARY, for the firmware slow-server test: answer only after a delay (ms).
+      // Never merge into main. Off by default (RESPONSE_DELAY_MS unset or 0).
+      const delayMs = Number(process.env.RESPONSE_DELAY_MS ?? 0);
+      if (delayMs > 0) {
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+      }
+
       return res.json(httpResponse({
         batch_id: req.body.batch_id,
         batch_seq: req.body.batch_seq,
