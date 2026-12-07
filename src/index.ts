@@ -50,12 +50,24 @@ import cookieParser from "cookie-parser";
 import logger from "morgan";
 import indexRouter from "./route";
 import "dotenv/config";
+import { loadBlockedDevices, loadMasterKey } from "./auth";
+import { createV2Router } from "./v2";
 // import swaggerDocs from "./utils/swagger";
 
 const app = express();
 
 app.use(cors());
 app.use(logger("dev"));
+
+// Rota v2 (mensagens assinadas). Fica ANTES do express.json() global, que consome o
+// corpo e impede conferir a assinatura. Só é montada se a chave mestra estiver configurada;
+// se estiver configurada e for inválida, o servidor não sobe.
+if (process.env.SVX_MASTER_KEY) {
+  app.use("/v2", createV2Router({ masterKey: loadMasterKey(process.env), blocked: loadBlockedDevices(process.env) }));
+} else {
+  console.warn("SVX_MASTER_KEY not set: /v2 routes disabled");
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
