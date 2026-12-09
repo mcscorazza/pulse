@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "start": "tsx --watch src/index.ts",
-    "test": "tsx --test src/v2.test.ts",
+    "test": "tsx --test src/v2.test.ts src/validate.test.ts src/ingest.test.ts src/aws.test.ts src/storage.test.ts src/v2ingest.test.ts",
     "build": "esbuild src/index.ts --bundle --minify --sourcemap --platform=node --target=es2020 --outfile=dist/index.js"
   },
   "author": {
@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.810.0",
+    "@aws-sdk/client-s3": "^3.810.0",
     "@aws-sdk/lib-dynamodb": "^3.810.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

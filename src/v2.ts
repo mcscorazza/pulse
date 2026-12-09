@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from "express"
 import { authenticate } from "./auth"
+import type { IngestFn } from "./ingest"
 
 /** Limite do corpo da rota v2. O lote de 10 blocos tem ~105 KB; o módulo aceita até 1.024.000 bytes. */
 export const V2_BODY_LIMIT = "1mb"
@@ -7,6 +8,8 @@ export const V2_BODY_LIMIT = "1mb"
 export type V2Options = {
   masterKey: Buffer
   blocked: ReadonlySet<string>
+  /** Gravação (ingest.ts). Sem ela a rota só autentica e responde 501. */
+  ingest?: IngestFn
 }
 
 declare module "express-serve-static-core" {
@@ -21,7 +24,7 @@ declare module "express-serve-static-core" {
  * Rota /v2. Precisa ser montada ANTES do express.json() global: ele consome o corpo
  * (limite padrão de 100 KB) e a assinatura só vale sobre os bytes originais.
  */
-export function createV2Router({ masterKey, blocked }: V2Options): express.Router {
+export function createV2Router({ masterKey, blocked, ingest }: V2Options): express.Router {
   const router = express.Router()
 
   // Corpo bruto, qualquer Content-Type.
@@ -43,10 +46,18 @@ export function createV2Router({ masterKey, blocked }: V2Options): express.Route
     next()
   })
 
-  // Daqui em diante a mensagem é autêntica. A validação do conteúdo e a gravação
-  // (parte 2: DynamoDB) ainda não existem.
-  router.post("/ingest", (req: Request, res: Response) => {
-    console.log(`v2 ingest authenticated: device=${req.deviceId} bytes=${(req.rawBody as Buffer).length}`)
+  // Daqui em diante a mensagem é autêntica.
+  router.post("/ingest", async (req: Request, res: Response) => {
+    const raw = req.rawBody as Buffer
+    if (ingest) {
+      const result = await ingest(req.deviceId as string, req.message, raw)
+      console.log(`v2 ingest: device=${req.deviceId} bytes=${raw.length} status=${result.status}`)
+      res.status(result.status).json(result.body)
+      return
+    }
+
+    // Sem armazenamento configurado: só prova que a assinatura confere.
+    console.log(`v2 ingest authenticated: device=${req.deviceId} bytes=${raw.length}`)
     res.status(501).json({
       success: false,
       error: "Not implemented",

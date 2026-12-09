@@ -52,6 +52,7 @@ import indexRouter from "./route";
 import "dotenv/config";
 import { loadBlockedDevices, loadMasterKey } from "./auth";
 import { createV2Router } from "./v2";
+import { createIngestFromEnv } from "./storage";
 // import swaggerDocs from "./utils/swagger";
 
 const app = express();
@@ -63,7 +64,10 @@ app.use(logger("dev"));
 // corpo e impede conferir a assinatura. Só é montada se a chave mestra estiver configurada;
 // se estiver configurada e for inválida, o servidor não sobe.
 if (process.env.SVX_MASTER_KEY) {
-  app.use("/v2", createV2Router({ masterKey: loadMasterKey(process.env), blocked: loadBlockedDevices(process.env) }));
+  // Com IMOV_RAW_BUCKET, IMOV_TRIPS_TABLE e IMOV_BATCHES_TABLE a rota grava (S3 + DynamoDB); sem elas, só autentica (501).
+  const ingest = createIngestFromEnv(process.env);
+  if (!ingest) console.warn("IMOV_* storage not set: /v2/ingest only verifies the signature (501)");
+  app.use("/v2", createV2Router({ masterKey: loadMasterKey(process.env), blocked: loadBlockedDevices(process.env), ingest }));
 } else {
   console.warn("SVX_MASTER_KEY not set: /v2 routes disabled");
 }
