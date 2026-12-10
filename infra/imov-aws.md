@@ -1,6 +1,6 @@
 # Recursos AWS da rota /v2 (armazenamento da parte 2)
 
-**Nada aqui foi criado nem executado.** São os comandos e a política para criar o que o `pulse` precisa (desenho em `docs/CONTRATO_V2.md`, seção 9, na raiz do espaço de trabalho). Confira região, nomes e conta antes de rodar. Região: `sa-east-1`.
+**Criado e testado em 2026-12-10** (bucket `imov-raw-data`, política `imov-pulse-v2` na função da EC2; o `pulse` roda com PM2 em `/home/ubuntu/pulse`, e as variáveis `IMOV_*` ficam no `.env`). Abaixo, os comandos e a política para criar o que o `pulse` precisa (desenho em `docs/CONTRATO_V2.md`, seção 9, na raiz do espaço de trabalho). Confira região, nomes e conta antes de rodar. Região: `sa-east-1`.
 
 ## 1. Tabelas do DynamoDB
 
@@ -11,7 +11,7 @@ aws dynamodb create-table --region sa-east-1 --table-name imov_trips \
   --billing-mode PAY_PER_REQUEST \
   --attribute-definitions AttributeName=trip_id,AttributeType=S AttributeName=status,AttributeType=S AttributeName=created_at,AttributeType=N \
   --key-schema AttributeName=trip_id,KeyType=HASH \
-  --global-secondary-indexes 'IndexName=statusIndex,KeySchema=[{AttributeName=status,KeyType=HASH},{AttributeName=created_at,KeyType=RANGE}],Projection={ProjectionType=ALL}'
+  --global-secondary-indexes 'IndexName=statusIndex,KeySchema=[{AttributeName=status,KeyType=HASH},{AttributeName=created_at,KeyType=RANGE}],Projection={ProjectionType=KEYS_ONLY}'
 
 aws dynamodb create-table --region sa-east-1 --table-name imov_trip_batches \
   --billing-mode PAY_PER_REQUEST \
@@ -75,7 +75,7 @@ Acrescentar à política que a função já tem para a tabela da v1. Troque `<AC
 }
 ```
 
-O `pulse` só grava e lê pela chave; não consulta o índice. O `tripMerger` (parte 3) vai precisar, além disso, de `dynamodb:Query` (incluindo `.../index/statusIndex`), `s3:GetObject` e `s3:DeleteObject` em `v2/raw/*`, e `dynamodb:UpdateItem` em `imov_trips`.
+O `pulse` só grava e lê pela chave; não consulta o índice. O `tripMerger` (parte 3) vai precisar, além disso, de `dynamodb:Query` (incluindo `.../index/statusIndex`), `dynamodb:GetItem` (o índice só devolve as chaves), `s3:GetObject` e `s3:DeleteObject` em `v2/raw/*`, e `dynamodb:UpdateItem` em `imov_trips`.
 
 ## 4. Variáveis de ambiente do `pulse`
 
